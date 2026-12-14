@@ -1,0 +1,22 @@
+# Zettlr export profile: TUM SRM Master's Thesis Proposal / outline (PDF via XeLaTeX)
+# Zettlr: Assets Manager > Export > "+" (new profile), paste this, save.
+# Paths assume the repository at ~/Zettlr/tum-srm-pandoc-templates. Elsewhere (and on Windows,
+# where ${HOME} may be unset) use absolute paths with forward slashes, e.g. C:/Users/you/...
+reader: markdown
+writer: pdf
+pdf-engine: xelatex
+standalone: true
+template: ${HOME}/Zettlr/tum-srm-pandoc-templates/templates/tum-srm-proposal.tex
+csl: ${HOME}/Zettlr/tum-srm-pandoc-templates/csl/tum-srm-author-year.csl
+citeproc: true
+# Zettlr passes your Zotero library (Settings > Citations). If citations show as "(key?)",
+# uncomment and point to the same Better BibTeX export file (absolute path, no "~"):
+# bibliography: /home/you/Zotero/library.json
+number-sections: true
+top-level-division: section
+filters:
+  - ${HOME}/Zettlr/tum-srm-pandoc-templates/filters/tum-srm.lua
+variables:
+  lang: en-GB
+metadata:
+  link-citations: true

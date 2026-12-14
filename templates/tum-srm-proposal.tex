@@ -1,0 +1,305 @@
+$-- ===========================================================================
+$-- TUM SRM – Master's Thesis Proposal: Pandoc LaTeX template (for Zettlr or the pandoc CLI)
+$-- https://github.com/gymnae/tum-srm-pandoc-templates · SPDX-License-Identifier: MIT
+$-- Unofficial. Based on the SRM course material "How to Write a (Master's Thesis) Proposal" and
+$-- "How to Write a Scientific Paper" (both as of April 2026): A4, margins 2.5 cm, Arial/
+$-- Liberation Sans 12 pt (min. 11 pt), line spacing 1.3–1.5, 6 pt between paragraphs,
+$-- tables >= 10 pt, numbered headings and pages, title page as in the guidelines' annex.
+$-- Compile with XeLaTeX (or LuaLaTeX). Use together with filters/tum-srm.lua.
+$-- ===========================================================================
+\documentclass[$if(fontsize)$$fontsize$$else$12pt$endif$,a4paper]{article}
+
+%% ---------- Fonts ---------------------------------------------------------
+\usepackage{amsmath}
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX}
+$if(mainfont)$
+\setmainfont{$mainfont$}
+$else$
+% Arial as recommended. Liberation Sans has identical metrics and is checked first, so that
+% Linux systems without Arial do not trigger TeX's (harmless but noisy) font generation.
+% To force a font, set  mainfont: "Arial"  in the YAML front matter.
+\IfFontExistsTF{Liberation Sans}{\setmainfont{Liberation Sans}}{%
+  \IfFontExistsTF{Arial}{\setmainfont{Arial}}{\setmainfont{TeX Gyre Heros}}}
+$endif$
+$if(monofont)$
+\setmonofont{$monofont$}
+$endif$
+\renewcommand{\familydefault}{\rmdefault}
+
+%% ---------- Language ------------------------------------------------------
+\usepackage[$if(babel-lang)$$babel-lang$$else$british$endif$]{babel}
+\usepackage[autostyle]{csquotes}
+
+%% ---------- Page layout ---------------------------------------------------
+\usepackage[a4paper,
+  left=$if(margin-left)$$margin-left$$else$2.5cm$endif$,
+  right=$if(margin-right)$$margin-right$$else$2.5cm$endif$,
+  top=2.5cm,bottom=2.5cm,footskip=1.2cm]{geometry}
+\usepackage{setspace}
+\setstretch{$if(linestretch)$$linestretch$$else$1.3$endif$}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 1pt}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\usepackage{microtype}
+\setlength{\emergencystretch}{2em}
+\usepackage{etoolbox}
+
+%% ---------- Headings: all numbered, "1. Problem Statement" -----------------
+\usepackage{titlesec}
+\usepackage{needspace}
+\setcounter{secnumdepth}{$if(secnumdepth)$$secnumdepth$$else$3$endif$}
+\titleformat{\section}{\needspace{3\baselineskip}\normalfont\large\bfseries\raggedright}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\needspace{3\baselineskip}\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\itshape}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{14pt}{4pt}
+\titlespacing*{\subsection}{0pt}{10pt}{2pt}
+\titlespacing*{\subsubsection}{0pt}{8pt}{2pt}
+
+%% ===== SHARED BLOCK – keep identical in both templates (checked by tests/run-tests.sh) =====
+%% ---------- Lists ---------------------------------------------------------
+\usepackage{enumitem}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt}
+% Nested numbered lists as 1. / 1.1 / 1.1.1 / 1.1.1.1 (write nested "1." lists in Markdown)
+\setlist[enumerate,1]{label=\arabic*.,ref=\arabic*}
+\setlist[enumerate,2]{label=\arabic{enumi}.\arabic*,ref=\arabic{enumi}.\arabic*,align=left,leftmargin=2.6em,labelwidth=2.1em,labelsep=0.5em}
+\setlist[enumerate,3]{label=\arabic{enumi}.\arabic{enumii}.\arabic*,align=left,leftmargin=3.2em,labelwidth=2.7em,labelsep=0.5em}
+\setlist[enumerate,4]{label=\arabic{enumi}.\arabic{enumii}.\arabic{enumiii}.\arabic*,align=left,leftmargin=4.0em,labelwidth=3.5em,labelsep=0.5em}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+%% ---------- Tables and figures -------------------------------------------
+\usepackage{array,calc,longtable,booktabs,multirow,colortbl}
+% Newer Pandoc (3.5+) writes \def\LTcaptype{none} for tables without caption
+\makeatletter\@ifundefined{c@none}{\newcounter{none}}{}\makeatother
+% Allow footnotes in tables
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage{caption}
+% Table title above, figure caption below (Pandoc places them accordingly);
+% label "Table 1:" / "Figure 1:"; caption and table text >= 10 pt.
+\captionsetup{font=small,labelfont=bf,labelsep=colon,justification=raggedright,singlelinecheck=false,skip=4pt}
+% Tables: 10 pt (minimum of the guidelines), light alternate row shading.
+% Switch shading off with  plain-tables: true  in the YAML front matter.
+\AtBeginEnvironment{longtable}{\setstretch{1.05}\fontsize{10}{12}\selectfont\renewcommand{\arraystretch}{1.35}%
+$if(plain-tables)$$else$\rowcolors{2}{black!6}{white}\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{3pt}\setlength{\extrarowheight}{2pt}$endif$}
+\AtBeginEnvironment{tabular}{\small}
+% Source line: left-aligned, underneath a table or figure
+\newcommand{\source}[1]{\par\vspace{-2pt}{\footnotesize\raggedright Source: #1\par}\vspace{4pt}}
+\makeatletter
+\def\maxwidth{\ifdim\Gin@nat@width>\linewidth\linewidth\else\Gin@nat@width\fi}
+\def\maxheight{\ifdim\Gin@nat@height>\textheight\textheight\else\Gin@nat@height\fi}
+\makeatother
+\setkeys{Gin}{width=\maxwidth,height=\maxheight,keepaspectratio}
+\makeatletter
+\@ifundefined{pandocbounded}{%
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{%
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}\fi}}{}
+\makeatother
+\def\fps@figure{htbp}
+
+%% ---------- Working plan (Gantt chart) ------------------------------------
+% Usage in Markdown (raw LaTeX block): see examples/proposal/proposal.md
+\usepackage{pgfgantt}
+% Fix for pgfgantt 5.0: when the chart ends in the middle of a vgrid pattern, the rest of the
+% pattern list was typeset as text ("Missing character: There is no , in font nullfont").
+% Same loop as in pgfgantt.sty, but the remaining list entries are skipped.
+\makeatletter
+\def\gtt@vgrid@do#1,{%
+  \ifx\relax#1\else%
+    \ifnum\gtt@currgrid>\gtt@chartwidth%
+      \expandafter\expandafter\expandafter\gtt@vgrid@skip%
+    \else%
+      \gtt@vgrid@analyze#1\relax%
+      \expandafter\expandafter\expandafter\gtt@vgrid@do%
+    \fi%
+  \fi%
+}
+\def\gtt@vgrid@skip#1\relax,{}
+\makeatother
+\tikzset{wpgridweek/.style={black!15,dotted}, wpgridmonth/.style={black!40}}
+% Milestone on the same row as its working step: \msinline{<number>}{<week>}
+\newcommand{\msinline}[2]{\ganttmilestone[inline, milestone inline label node/.append style={anchor=west, xshift=3pt, font=\scriptsize\itshape}]{MS #1}{#2}}
+\newlength{\wpunit}
+% \begin{workplan}[<width reserved for labels>]{<number of weeks>}
+\newenvironment{workplan}[2][6.8cm]{%
+  \setlength{\wpunit}{\dimexpr(\linewidth-#1)/(#2+1)\relax}% one spare unit for end milestones
+  \par\noindent\begin{ganttchart}[
+    hgrid={*1{wpgridweek}}, vgrid={*3{wpgridweek},*1{wpgridmonth}},
+    x unit=\the\wpunit, y unit chart=0.38cm, y unit title=0.5cm,
+    title/.append style={fill=black!8,draw=black!40}, title label font=\footnotesize\bfseries,
+    bar/.append style={fill=black!45,draw=black!60}, bar label font=\footnotesize, bar height=.55,
+    milestone/.append style={fill=black,draw=black}, milestone label font=\footnotesize\itshape,
+    group/.append style={fill=black!75,draw=black}, group label font=\footnotesize\bfseries,
+    inline=false]{1}{#2}}
+  {\end{ganttchart}\par}
+
+%% ---------- Draft notes: questions to the supervisor, comments, to-dos ----
+% Written in Markdown as fenced divs (::: question / ::: comment / ::: todo), see README.
+% Hidden for the final version with  draft-notes: false  in the YAML front matter.
+\usepackage[most]{tcolorbox}
+\definecolor{draftq}{RGB}{31,78,121}
+\definecolor{draftc}{RGB}{90,90,90}
+\definecolor{draftt}{RGB}{176,96,0}
+\newtcolorbox{draftbox}[2]{breakable,enhanced,colback=#1!5,colframe=#1,boxrule=0pt,leftrule=2.5pt,
+  arc=0pt,outer arc=0pt,left=6pt,right=6pt,top=3pt,bottom=3pt,before skip=6pt,after skip=6pt,
+  fontupper=\small\setstretch{1.1},
+  title={\small\bfseries #2},coltitle=#1,colbacktitle=#1!5,attach title to upper={\par\smallskip}}
+\newcommand{\draftinline}[2]{{\color{#1}\small\bfseries[\,#2\,]}}
+
+%% ---------- Code / Pandoc helpers ----------------------------------------
+$if(highlighting-macros)$
+$highlighting-macros$
+$endif$
+$if(strikeout)$
+\usepackage{soul}
+$endif$
+\providecommand{\passthrough}[1]{#1}
+
+%% ---------- Citations (Pandoc citeproc, old and new output) ---------------
+% Pandoc 3.1.8+ writes \citeproc{key}{text} even when no reference was found
+\providecommand{\citeproctext}{}
+\providecommand{\citeproc}[2]{\hyperlink{#1}{#2}}
+$if(csl-refs)$
+\makeatletter
+\newlength{\cslhangindent}\setlength{\cslhangindent}{1.5em}
+\newlength{\csllabelwidth}\setlength{\csllabelwidth}{3em}
+\newenvironment{CSLReferences}[2]%
+ {\par\everypar{}\raggedright\emergencystretch=3em\setstretch{1.05}\small
+  \setlength{\parskip}{\dimexpr #2\baselineskip + 3pt\relax}%
+  \ifodd #1\relax\setlength{\leftskip}{\cslhangindent}\setlength{\parindent}{-\cslhangindent}%
+  \else\setlength{\parindent}{0pt}\fi
+  \def\bibitem[##1]##2{\par\hypertarget{##2}{}}}%
+ {\par}
+\newcommand{\CSLBlock}[1]{#1\hfill\break}
+\newcommand{\CSLLeftMargin}[1]{\parbox[t]{\csllabelwidth}{#1}}
+\newcommand{\CSLRightInline}[1]{\parbox[t]{\linewidth - \csllabelwidth}{#1}\break}
+\newcommand{\CSLIndent}[1]{\hspace{\cslhangindent}#1}
+\makeatother
+$endif$
+
+%% ===== END OF SHARED BLOCK =====
+
+%% ---------- Hyperlinks ----------------------------------------------------
+\usepackage{xurl}
+\usepackage[hidelinks,unicode]{hyperref}
+\usepackage{bookmark}
+\urlstyle{same}
+\hypersetup{pdftitle={$title-meta$},pdfauthor={$author-meta$}}
+
+$for(header-includes)$
+$header-includes$
+$endfor$
+
+\begin{document}
+
+%% ---------- Title page (recommendation of the guidelines' annex) ----------
+\begin{titlepage}
+\thispagestyle{empty}\setstretch{1.15}\centering
+\vspace*{1.2cm}
+{\LARGE\bfseries $if(doctype)$$doctype$$else$Master's Thesis Proposal$endif$\par}
+\vspace{0.4cm}
+{\small $if(purpose)$$purpose$$else$Submitted to apply for supervision in the preparation of a Master's Thesis\\
+within the Master's Program \enquote{Sustainable Resource Management}$endif$\par}
+\vspace{1.6cm}
+{\small $if(presented-label)$$presented-label$$else$Presented to the Supervisor$endif$\par}
+\vspace{0.15cm}
+$for(supervisor)$
+{\bfseries $supervisor$\par}
+$endfor$
+$if(institute)$
+{$institute$\par}
+$endif$
+{$if(university)$$university$$else$Technische Universität München$endif$\par}
+\vspace{2.0cm}
+{\Large\bfseries $title$\par}
+$if(subtitle)$
+\vspace{0.3cm}
+{\large $subtitle$\par}
+$endif$
+\vspace{2.0cm}
+{\small $if(author-label)$$author-label$$else$From the SRM-student$endif$\par}
+\vspace{0.15cm}
+{\bfseries $for(author)$$author$$sep$, $endfor$\par}
+$if(matriculation)$
+{Student registration number: $matriculation$\par}
+$endif$
+{$if(program)$$program$$else$M.Sc. Sustainable Resource Management$endif$\par}
+{$if(school)$$school$$else$TUM School of Life Sciences$endif$\par}
+{$if(university)$$university$$else$Technische Universität München$endif$\par}
+$if(email)$
+{e-mail: \href{mailto:$email$}{$email$}\par}
+$endif$
+\vfill
+{\bfseries $if(date-label)$$date-label$$else$Submission date of the proposal$endif$: $if(date)$$date$$else$\today$endif$\par}
+$if(version)$
+{\small $version$\par}
+$endif$
+\vspace*{0.8cm}
+\end{titlepage}
+\setcounter{page}{2}
+
+$for(include-before)$
+$include-before$
+$endfor$
+
+$body$
+
+$if(declaration)$
+%% ---------- Declaration and AI declaration (last page) --------------------
+\clearpage
+\section*{Declaration}
+\addcontentsline{toc}{section}{Declaration}
+$if(declaration-text)$
+$declaration-text$
+$else$
+I hereby declare that I have written this $if(doctype)$$doctype$$else$Master's Thesis Proposal$endif$ independently
+and have used no aids or sources other than those indicated.
+$endif$
+
+\vspace{1.2cm}
+\noindent\begin{tabular}{@{}p{6.5cm}p{1cm}p{6.5cm}@{}}
+\hrulefill & & \hrulefill \\
+Place, date & & Signature ($for(author)$$author$$sep$, $endfor$) \\
+$if(place)$\multicolumn{1}{@{}l}{\footnotesize $place$, $if(date)$$date$$else$\today$endif$}$endif$ & & \\
+\end{tabular}
+
+\subsection*{Declaration on the use of AI-based tools}
+$if(ai-statement)$
+$ai-statement$
+$else$
+In accordance with the TUM Citation Guide (chapter 4.9), all AI-based tools used in preparing this document are listed below.
+$endif$
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.0cm}@{}}
+\toprule
+\textbf{AI tool (provider, version)} & \textbf{Purpose of use} & \textbf{Affected parts} & \textbf{Remarks} \\
+\midrule
+\endhead
+$if(ai-tools)$
+$for(ai-tools)$
+$it.tool$ & $it.purpose$ & $it.parts$ & $it.remarks$ \\
+$endfor$
+$else$
+\multicolumn{4}{@{}l}{No AI-based tools were used.} \\
+$endif$
+\bottomrule
+\end{longtable}
+$endif$
+
+$for(include-after)$
+$include-after$
+$endfor$
+
+\end{document}
